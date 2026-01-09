@@ -1,8 +1,21 @@
 import pkg from '../package.json'
+import eslintPlugin from 'vite-plugin-eslint'
 import viteCompression from 'vite-plugin-compression'
 
 export default {
   plugins: [
+    eslintPlugin({
+      cache: false,
+      include: [
+        'src/**/*.ts',
+        'src/**/*.tsx',
+        'src/**/*.js',
+        'src/**/*.vue',
+        'src/*.ts',
+        'src/*.js',
+        'src/*.vue'
+      ]
+    }),
     viteCompression({
       // gzip静态资源压缩配置
       verbose: true, // 是否在控制台输出压缩结果
