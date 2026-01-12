@@ -1066,6 +1066,14 @@ declare interface ChartLabelAttr {
    * 仪表盘占比显示格式
    */
   proportionSeriesFormatter: SeriesFormatter
+  /**
+   * 偏移位置（横轴）
+   */
+  offsetX?: number
+  /**
+   * 偏移位置（纵轴）
+   */
+  offsetY?: number
 }
 /**
  * 提示设置
@@ -1141,6 +1149,17 @@ declare interface QuadrantAttr {
   lineStyle: QuadrantLineStyle
   regionStyle: QuadrantCommonStyle[]
   labels: QuadrantLabelConf[]
+  xBaselineCfg?: QuadrantBaselineConf
+  yBaselineCfg?: QuadrantBaselineConf
+}
+
+/**
+ * 象限恒线配置
+ */
+declare interface QuadrantBaselineConf {
+  type: 'auto' | 'manual' | 'dynamic'
+  value?: number
+  field?: string
 }
 
 /**

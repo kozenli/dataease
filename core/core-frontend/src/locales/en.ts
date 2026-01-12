@@ -2132,7 +2132,10 @@ export default {
     enable_slider_tip: 'After enabling the slider, the carousel prompt will be disabled.',
     liquid_show_border: 'Show Border',
     liquid_border_width: 'Border Width',
-    liquid_border_distance: 'Border Distance'
+    liquid_border_distance: 'Border Distance',
+    baseline_type_auto: 'Automatic',
+    baseline_type_manual: 'Manual',
+    baseline_type_dynamic: 'Dynamic'
   },
   dataset: {
     field_value: 'Field Value',

@@ -225,7 +225,14 @@ export class Quadrant extends G2PlotChartView<ScatterOptions, G2Scatter> {
       newChart.on('label:click', action)
     }
     newChart.on('click', () => quadrantDefaultBaseline(defaultBaselineQuadrant))
-    newChart.on('afterrender', () => quadrantDefaultBaseline(defaultBaselineQuadrant))
+    let isAfterRenderUpdate = false
+    newChart.on('afterrender', () => {
+      quadrantDefaultBaseline(defaultBaselineQuadrant)
+      if (!isAfterRenderUpdate) {
+        isAfterRenderUpdate = true
+        this.afterRenderUpdate(chart, newChart)
+      }
+    })
     const yAxis = parseJson(chart.customStyle).yAxis
     if (yAxis?.name) {
       configYaxisTitleLengthLimit(chart, newChart)
@@ -333,6 +340,12 @@ export class Quadrant extends G2PlotChartView<ScatterOptions, G2Scatter> {
               return datum['name']
             },
             layout
+          }
+          if (l.offsetX) {
+            label.offsetX = l.offsetX
+          }
+          if (l.offsetY) {
+            label.offsetY = l.offsetY
           }
         } else {
           label = false
@@ -471,6 +484,99 @@ export class Quadrant extends G2PlotChartView<ScatterOptions, G2Scatter> {
     return optionTmp
   }
 
+  protected configQuadrant(chart: Chart, options: ScatterOptions): ScatterOptions {
+    const config = chart.customAttr['quadrant'] as QuadrantAttr
+
+    const data = options.data
+    const xValues: Array<number> = data?.map(item => item.yAxis) || []
+    const yValues: Array<number> = data?.map(item => item.yAxisExt) || []
+    const xBaselineDefault = (Math.max(...xValues) + Math.min(...xValues)) / 2
+    const yBaselineDefault = (Math.max(...yValues) + Math.min(...yValues)) / 2
+
+    const xBaseline = this.getBaseline(options, config.xBaselineCfg, xBaselineDefault)
+    const yBaseline = this.getBaseline(options, config.yBaselineCfg, yBaselineDefault)
+    const quadrant = {
+      xBaseline,
+      yBaseline,
+      lineStyle: options.quadrant.lineStyle,
+      regionStyle: options.quadrant.regionStyle,
+      labels: options.quadrant.labels
+    }
+    return {
+      ...options,
+      quadrant
+    }
+  }
+
+  protected getBaseline(
+    options: ScatterOptions,
+    baselineCfg: QuadrantBaselineConf,
+    defaultValue: number
+  ): number {
+    if (!baselineCfg?.type || baselineCfg.type === 'auto') {
+      return defaultValue
+    }
+
+    if (baselineCfg.type === 'manual') {
+      return baselineCfg.value ? baselineCfg.value : defaultValue
+    }
+
+    if (!baselineCfg.field) {
+      return defaultValue
+    }
+
+    const data = options.data[0]?.dynamicTooltipValue || []
+    const value = data.find(item => item.fieldId === baselineCfg.field)?.value
+    return value ? value : defaultValue
+  }
+
+  protected afterRenderUpdate(chart: Chart, plot: G2Scatter): void {
+    const options = plot.options
+    const quadrant = chart.customAttr['quadrant']
+    const xScale = plot.chart.getXScale()
+    const yScale = plot.chart.getYScales()[0]
+
+    const customAttr: DeepPartial<ChartAttr> = parseJson(chart.customAttr)
+    const tooltipAttr = customAttr.tooltip
+    const formatterMap = tooltipAttr.seriesTooltipFormatter?.reduce((pre, next) => {
+      pre[next['id']] = next
+      return pre
+    }, {}) as Record<string, SeriesFormatter>
+
+    const xBaselineContent = valueFormatter(
+      options.quadrant.xBaseline,
+      formatterMap[quadrant.xBaselineCfg?.field || chart.yAxis[0].id].formatterCfg
+    )
+    const yBaselineContent = valueFormatter(
+      options.quadrant.yBaseline,
+      formatterMap[quadrant.yBaselineCfg?.field || chart.yAxisExt[0].id].formatterCfg
+    )
+    plot.update({
+      annotations: [
+        ...(options.annotations || []),
+        {
+          type: 'text',
+          position: [options.quadrant.xBaseline, yScale.max],
+          content: xBaselineContent,
+          style: {
+            textAlign: 'left',
+            fill: quadrant.lineStyle?.stroke
+          }
+        },
+        {
+          type: 'text',
+          position: [xScale.max, options.quadrant.yBaseline],
+          content: yBaselineContent,
+          rotate: Math.PI / 2,
+          style: {
+            textAlign: 'left',
+            fill: quadrant.lineStyle?.stroke
+          }
+        }
+      ]
+    })
+  }
+
   protected setupOptions(chart: Chart, options: ScatterOptions) {
     return flow(
       this.configTheme,
@@ -481,7 +587,8 @@ export class Quadrant extends G2PlotChartView<ScatterOptions, G2Scatter> {
       this.configXAxis,
       this.configYAxis,
       this.configSlider,
-      this.configBasicStyle
+      this.configBasicStyle,
+      this.configQuadrant
     )(chart, options, {}, this)
   }
 

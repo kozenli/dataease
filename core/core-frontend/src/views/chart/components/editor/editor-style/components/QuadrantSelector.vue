@@ -4,6 +4,9 @@ import { useI18n } from '@/hooks/web/useI18n'
 import { COLOR_PANEL, DEFAULT_QUADRANT_STYLE } from '@/views/chart/components/editor/util/chart'
 import { useEmitt } from '@/hooks/web/useEmitt'
 import { dvMainStoreWithOut } from '@/store/modules/data-visualization/dvMain'
+import { defaultTo } from 'lodash-es'
+import { fieldType } from '@/utils/attr'
+import { iconFieldMap } from '@/components/icon-group/field-list'
 useEmitt({
   name: 'quadrant-default-baseline',
   callback: args => quadrantDefaultBaseline(args)
@@ -27,6 +30,8 @@ const props = defineProps({
 const predefineColors = COLOR_PANEL
 const regionStyle = []
 const labels = []
+const xBaselineCfg = { type: 'auto' }
+const yBaselineCfg = { type: 'auto' }
 const isDashboard = dvMainStore.dvInfo.type === 'dashboard'
 for (let i = 0; i < 4; i++) {
   regionStyle.push({
@@ -46,13 +51,24 @@ const state = reactive({
   quadrantForm: {
     ...JSON.parse(JSON.stringify(DEFAULT_QUADRANT_STYLE)),
     regionStyle,
-    labels
+    labels,
+    xBaselineCfg,
+    yBaselineCfg
   }
 })
 const toolTip = computed(() => {
   return props.themes === 'dark' ? 'light' : 'dark'
 })
 const emit = defineEmits(['onChangeQuadrantForm'])
+const baselineAllFields = computed(() => {
+  return [...defaultTo(props.chart.extTooltip, [])].map(item => ({
+    key: item.dataeaseName,
+    name: item.name,
+    value: item.id,
+    summary: item.summary || '',
+    disabled: false
+  }))
+})
 
 watch(
   () => props.chart.customAttr.quadrant,
@@ -110,12 +126,20 @@ const init = () => {
     }
     if (customAttr.quadrant) {
       state.quadrantForm = customAttr.quadrant
+      if (!state.quadrantForm.xBaselineCfg) {
+        state.quadrantForm.xBaselineCfg = { type: 'auto' }
+      }
+      if (!state.quadrantForm.yBaselineCfg) {
+        state.quadrantForm.yBaselineCfg = { type: 'auto' }
+      }
     } else {
       // 新增图表
       state.quadrantForm = {
         ...JSON.parse(JSON.stringify(DEFAULT_QUADRANT_STYLE)),
         regionStyle,
-        labels
+        labels,
+        xBaselineCfg,
+        yBaselineCfg
       }
       state.quadrantForm.xBaseline = undefined
       state.quadrantForm.yBaseline = undefined
@@ -129,6 +153,12 @@ const tabActive = ref(1)
 onMounted(() => {
   init()
 })
+
+const baselineTypeList = [
+  { name: t('baseline_type_auto'), value: 'auto' },
+  { name: t('baseline_type_manual'), value: 'manual' },
+  { name: t('baseline_type_dynamic'), value: 'dynamic' }
+]
 </script>
 
 <template>
@@ -191,40 +221,172 @@ onMounted(() => {
           </el-tooltip>
         </el-form-item>
       </div>
-      <div style="display: flex">
-        <el-form-item
-          class="form-item"
-          :label="t('chart.x_axis_constant_line')"
-          :class="'form-item-' + themes"
-        >
-          <el-input-number
-            controls-position="right"
-            style="width: 100%"
-            :effect="props.themes"
-            v-model="state.quadrantForm.xBaseline"
-            :precision="2"
-            :step="0.01"
-            size="small"
-            @change="changeStyle()"
-          />
-        </el-form-item>
-        <el-form-item
-          class="form-item"
-          :label="t('chart.y_axis_constant_line')"
-          :class="'form-item-' + themes"
-          style="padding-left: 4px"
-        >
-          <el-input-number
-            controls-position="right"
-            style="width: 100%"
-            :effect="props.themes"
-            v-model="state.quadrantForm.yBaseline"
-            :precision="2"
-            :step="0.01"
-            size="small"
-            @change="changeStyle()"
-          />
-        </el-form-item>
+      <el-divider class="m-divider" :class="'m-divider--' + themes" />
+      <!-- X轴恒线设置-->
+      <div>
+        <div style="display: flex; flex-direction: row; justify-content: space-between">
+          <label class="custom-form-item-label" :class="'custom-form-item-label--' + themes">
+            {{ t('chart.x_axis_constant_line') }}
+          </label>
+          <el-form-item class="form-item" :class="'form-item-' + themes">
+            <el-select
+              style="width: 73px"
+              :effect="props.themes"
+              v-model="state.quadrantForm.xBaselineCfg.type"
+              :placeholder="t('chart.pls_slc')"
+              @change="changeStyle()"
+            >
+              <el-option
+                v-for="option in baselineTypeList"
+                :key="option.value"
+                :label="option.name"
+                :value="option.value"
+              />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div style="display: flex" v-if="state.quadrantForm.xBaselineCfg.type === 'dynamic'">
+          <el-form-item label-width="0" class="form-item" :class="'form-item-' + themes">
+            <el-select
+              size="small"
+              class="field-select"
+              :effect="themes"
+              filterable
+              v-model="state.quadrantForm.xBaselineCfg.field"
+              @change="changeStyle()"
+            >
+              <template #prefix>
+                <el-icon style="font-size: 14px">
+                  <Icon :className="`field-icon-${fieldType[2]}`">
+                    <component
+                      class="svg-icon"
+                      :class="`field-icon-${fieldType[2]}`"
+                      :is="iconFieldMap[fieldType[2]]"
+                  /></Icon>
+                </el-icon>
+              </template>
+              <el-option
+                v-for="option in baselineAllFields"
+                :key="option.key"
+                :label="`${option.name}${
+                  option.summary !== '' ? '(' + t('chart.' + option.summary) + ')' : ''
+                }`"
+                :value="option.value"
+                class="field-select-option"
+              >
+                <el-icon style="margin-right: 8px">
+                  <Icon :className="`field-icon-${fieldType[2]}`">
+                    <component
+                      class="svg-icon"
+                      :class="`field-icon-${fieldType[2]}`"
+                      :is="iconFieldMap[fieldType[2]]"
+                    />
+                  </Icon>
+                </el-icon>
+                {{ option.name }}
+                {{ option.summary !== '' ? '(' + t('chart.' + option.summary) + ')' : '' }}
+              </el-option>
+            </el-select>
+          </el-form-item>
+        </div>
+        <div style="display: flex" v-else>
+          <el-form-item class="form-item" label-width="0" :class="'form-item-' + themes">
+            <el-input-number
+              controls-position="right"
+              style="width: 100%"
+              :effect="props.themes"
+              v-model="state.quadrantForm.xBaselineCfg.value"
+              :precision="2"
+              :step="0.01"
+              size="small"
+              @change="changeStyle()"
+              :disabled="state.quadrantForm.xBaselineCfg.type != 'manual'"
+            />
+          </el-form-item>
+        </div>
+      </div>
+      <!-- Y轴恒线设置-->
+      <div>
+        <div style="display: flex; flex-direction: row; justify-content: space-between">
+          <label class="custom-form-item-label" :class="'custom-form-item-label--' + themes">
+            {{ t('chart.y_axis_constant_line') }}
+          </label>
+          <el-form-item class="form-item" :class="'form-item-' + themes">
+            <el-select
+              style="width: 73px"
+              :effect="props.themes"
+              v-model="state.quadrantForm.yBaselineCfg.type"
+              :placeholder="t('chart.pls_slc')"
+              @change="changeStyle()"
+            >
+              <el-option
+                v-for="option in baselineTypeList"
+                :key="option.value"
+                :label="option.name"
+                :value="option.value"
+              />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div style="display: flex" v-if="state.quadrantForm.yBaselineCfg.type === 'dynamic'">
+          <el-form-item label-width="0" class="form-item" :class="'form-item-' + themes">
+            <el-select
+              size="small"
+              class="field-select"
+              :effect="themes"
+              filterable
+              v-model="state.quadrantForm.yBaselineCfg.field"
+              @change="changeStyle()"
+            >
+              <template #prefix>
+                <el-icon style="font-size: 14px">
+                  <Icon :className="`field-icon-${fieldType[2]}`">
+                    <component
+                      class="svg-icon"
+                      :class="`field-icon-${fieldType[2]}`"
+                      :is="iconFieldMap[fieldType[2]]"
+                  /></Icon>
+                </el-icon>
+              </template>
+              <el-option
+                v-for="option in baselineAllFields"
+                :key="option.key"
+                :label="`${option.name}${
+                  option.summary !== '' ? '(' + t('chart.' + option.summary) + ')' : ''
+                }`"
+                :value="option.value"
+                class="field-select-option"
+              >
+                <el-icon style="margin-right: 8px">
+                  <Icon :className="`field-icon-${fieldType[2]}`">
+                    <component
+                      class="svg-icon"
+                      :class="`field-icon-${fieldType[2]}`"
+                      :is="iconFieldMap[fieldType[2]]"
+                    />
+                  </Icon>
+                </el-icon>
+                {{ option.name }}
+                {{ option.summary !== '' ? '(' + t('chart.' + option.summary) + ')' : '' }}
+              </el-option>
+            </el-select>
+          </el-form-item>
+        </div>
+        <div style="display: flex" v-else>
+          <el-form-item class="form-item" label-width="0" :class="'form-item-' + themes">
+            <el-input-number
+              controls-position="right"
+              style="width: 100%"
+              :effect="props.themes"
+              v-model="state.quadrantForm.yBaselineCfg.value"
+              :precision="2"
+              :step="0.01"
+              size="small"
+              @change="changeStyle()"
+              :disabled="state.quadrantForm.yBaselineCfg.type != 'manual'"
+            />
+          </el-form-item>
+        </div>
       </div>
     </template>
     <el-tabs v-model="tabActive" class="tab-header" :class="{ dark: themes === 'dark' }">
@@ -400,6 +562,19 @@ onMounted(() => {
       padding: 0;
       height: 114px;
     }
+  }
+
+  .field-select {
+    :deep(.ed-select__prefix::after) {
+      display: none;
+    }
+  }
+
+  .field-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 11px;
   }
 }
 </style>

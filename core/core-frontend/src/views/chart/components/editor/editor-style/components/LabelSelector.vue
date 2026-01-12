@@ -480,6 +480,9 @@ onMounted(() => {
 const isGroupBar = computed(() => {
   return props.chart.type === 'bar-group'
 })
+const isQuadrant = computed(() => {
+  return props.chart.type === 'quadrant'
+})
 const conversionPrecision = [
   { name: t('chart.reserve_zero'), value: 0 },
   { name: t('chart.reserve_one'), value: 1 },
@@ -586,6 +589,34 @@ const isProgressBar = computed(() => {
               />
             </el-select>
           </el-tooltip>
+        </el-form-item>
+      </el-space>
+    </div>
+    <div v-if="isQuadrant">
+      <el-space>
+        <el-form-item class="form-item" :class="'form-item-' + themes" :label="t('chart.x_axis')">
+          <el-input-number
+            controls-position="right"
+            style="width: 100%"
+            :effect="props.themes"
+            v-model="state.labelForm.offsetX"
+            :precision="1"
+            :step="0.1"
+            size="small"
+            @change="changeLabelAttr('offsetX')"
+          />
+        </el-form-item>
+        <el-form-item class="form-item" :class="'form-item-' + themes" :label="t('chart.y_axis')">
+          <el-input-number
+            controls-position="right"
+            style="width: 100%"
+            :effect="props.themes"
+            v-model="state.labelForm.offsetY"
+            :precision="1"
+            :step="0.1"
+            size="small"
+            @change="changeLabelAttr('offsetY')"
+          />
         </el-form-item>
       </el-space>
     </div>
