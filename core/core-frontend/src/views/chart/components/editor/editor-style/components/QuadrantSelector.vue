@@ -155,9 +155,9 @@ onMounted(() => {
 })
 
 const baselineTypeList = [
-  { name: t('baseline_type_auto'), value: 'auto' },
-  { name: t('baseline_type_manual'), value: 'manual' },
-  { name: t('baseline_type_dynamic'), value: 'dynamic' }
+  { name: t('chart.baseline_type_auto'), value: 'auto' },
+  { name: t('chart.baseline_type_manual'), value: 'manual' },
+  { name: t('chart.baseline_type_dynamic'), value: 'dynamic' }
 ]
 </script>
 
