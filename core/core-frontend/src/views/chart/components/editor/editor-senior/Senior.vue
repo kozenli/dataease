@@ -6,6 +6,7 @@ import FunctionCfg from '@/views/chart/components/editor/editor-senior/component
 import ScrollCfg from '@/views/chart/components/editor/editor-senior/components/ScrollCfg.vue'
 import AssistLine from '@/views/chart/components/editor/editor-senior/components/AssistLine.vue'
 import Threshold from '@/views/chart/components/editor/editor-senior/components/Threshold.vue'
+import PivotTableHiddenColumnCfg from '@/views/chart/components/editor/editor-senior/components/PivotTableHiddenColumnCfg.vue'
 import MapMapping from '@/views/chart/components/editor/editor-senior/components/MapMapping.vue'
 import CollapseSwitchItem from '@/components/collapse-switch-item/src/CollapseSwitchItem.vue'
 import { useAppStoreWithOut } from '@/store/modules/app'
@@ -54,7 +55,8 @@ const emit = defineEmits([
   'onScrollCfgChange',
   'onThresholdChange',
   'onMapMappingChange',
-  'onBubbleAnimateChange'
+  'onBubbleAnimateChange',
+  'onPivotTableHiddenColumnCfgChange'
 ])
 
 const props = defineProps({
@@ -103,6 +105,9 @@ watch(
   () => chart.value?.senior,
   () => {
     chart.value.senior = defaultsDeep(chart.value?.senior || {}, cloneDeep(BASE_VIEW_CONFIG.senior))
+    if (!chart.value.senior.pivotTableHiddenColumnCfg) {
+      chart.value.senior.pivotTableHiddenColumnCfg = { enable: false }
+    }
   }
 )
 const seniorCounts = computed(() => {
@@ -146,6 +151,10 @@ const onScrollCfgChange = val => {
 
 const onThresholdChange = val => {
   emit('onThresholdChange', val)
+}
+
+const onPivotTableHiddenColumnCfgChange = val => {
+  emit('onPivotTableHiddenColumnCfgChange', val)
 }
 
 const onMapMappingChange = val => {
@@ -326,6 +335,23 @@ const removeJumpSenior = () => {
               :chart="props.chart"
               :property-inner="propertyInnerAll['threshold']"
               @onThresholdChange="onThresholdChange"
+            />
+          </collapse-switch-item>
+
+          <!-- 动态隐藏列 -->
+          <collapse-switch-item
+            :effect="themes"
+            :title="t('chart.pivot_hidden_column_title')"
+            :change-model="chart.senior.pivotTableHiddenColumnCfg"
+            v-model="chart.senior.pivotTableHiddenColumnCfg.enable"
+            v-if="props.chart.type == 'table-pivot'"
+            name="pivotTableHiddenColumnCfg"
+            @modelChange="onPivotTableHiddenColumnCfgChange"
+          >
+            <PivotTableHiddenColumnCfg
+              :themes="themes"
+              :chart="props.chart"
+              @onPivotTableHiddenColumnCfgChange="onPivotTableHiddenColumnCfgChange"
             />
           </collapse-switch-item>
 

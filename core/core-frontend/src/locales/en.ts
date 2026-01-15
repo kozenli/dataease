@@ -2135,7 +2135,12 @@ export default {
     liquid_border_distance: 'Border Distance',
     baseline_type_auto: 'Automatic',
     baseline_type_manual: 'Manual',
-    baseline_type_dynamic: 'Dynamic'
+    baseline_type_dynamic: 'Dynamic',
+    pivot_hidden_column_tip:
+      'Tip: When the operator is “equals” and the value is set to “*”, it matches all values.',
+    pivot_hidden_column_add: 'Add',
+    pivot_hidden_column_title: 'Dynamic Column Visibility',
+    pivot_hidden_column_setting: 'Dynamic Column Visibility Settings'
   },
   dataset: {
     field_value: 'Field Value',

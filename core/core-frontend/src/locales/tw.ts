@@ -2076,7 +2076,11 @@ export default {
     liquid_border_distance: '邊框間距',
     baseline_type_auto: '自動',
     baseline_type_manual: '固定',
-    baseline_type_dynamic: '動態'
+    baseline_type_dynamic: '動態',
+    pivot_hidden_column_tip: '提示：等於時且將值設定為「*」可匹配所有值。',
+    pivot_hidden_column_add: '新增隱藏欄位',
+    pivot_hidden_column_title: '動態隱藏欄位',
+    pivot_hidden_column_setting: '動態隱藏欄位設定'
   },
   dataset: {
     field_value: '欄位值',

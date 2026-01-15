@@ -2082,7 +2082,11 @@ export default {
     liquid_border_distance: '边框间距',
     baseline_type_auto: '自动',
     baseline_type_manual: '固定',
-    baseline_type_dynamic: '动态'
+    baseline_type_dynamic: '动态',
+    pivot_hidden_column_tip: '提示：等于时且将值设置成“*”可匹配所有值。',
+    pivot_hidden_column_add: '添加隐藏列',
+    pivot_hidden_column_title: '动态隐藏列',
+    pivot_hidden_column_setting: '动态隐藏列设置'
   },
   dataset: {
     field_value: '字段值',

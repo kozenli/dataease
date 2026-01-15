@@ -28,6 +28,56 @@ declare interface ChartSenior {
    * 气泡动效
    */
   bubbleCfg: BubbleCfg
+
+  /**
+   * 透视表隐藏列设置
+   */
+  pivotTableHiddenColumnCfg?: TablePivotHiddenColumnCfg
+}
+
+/**
+ * 透视表隐藏列设置
+ */
+declare interface TablePivotHiddenColumnCfg {
+  /**
+   * 是否启用
+   */
+  enable: boolean
+
+  /**
+   * 隐藏列配置
+   */
+  columns: TablePivotHiddenColumn[]
+}
+
+declare interface TablePivotHiddenColumn {
+  /**
+   * 字段id
+   */
+  fieldId: string
+  /**
+   * 字段
+   */
+  field: ChartViewField
+  /**
+   * 条件
+   */
+  conditions: TablePivotHiddenColumnCodition[][]
+}
+
+declare interface TablePivotHiddenColumnCodition {
+  /**
+   * 对比方式
+   */
+  term: string
+  /**
+   * 字段
+   */
+  field: ChartViewField
+  /**
+   * 目标值
+   */
+  value: string
 }
 
 /**

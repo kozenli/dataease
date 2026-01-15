@@ -1785,7 +1785,8 @@ export const BASE_VIEW_CONFIG = {
     threshold: DEFAULT_THRESHOLD,
     scrollCfg: DEFAULT_SCROLL,
     areaMapping: {},
-    bubbleCfg: DEFAULT_BUBBLE_ANIMATE
+    bubbleCfg: DEFAULT_BUBBLE_ANIMATE,
+    pivotTableHiddenColumnCfg: {}
   },
   flowMapStartName: [],
   flowMapEndName: []

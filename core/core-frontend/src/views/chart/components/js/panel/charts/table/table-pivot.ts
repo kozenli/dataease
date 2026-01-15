@@ -25,6 +25,10 @@ import { isNumber, keys, maxBy, merge, minBy, some, isEmpty, get } from 'lodash-
 import { copyContent, CustomDataCell } from '../../common/common_table'
 import Decimal from 'decimal.js'
 import { DEFAULT_TABLE_HEADER } from '@/views/chart/components/editor/util/chart'
+import {
+  TablePivotHiddenColumnCfg,
+  TablePivotHiddenColumnCodition
+} from '@/models/chart/chart-senior'
 
 type DataItem = Record<string, any>
 
@@ -256,7 +260,8 @@ export class TablePivot extends S2ChartView<PivotSheet> {
       dataSet: spreadSheet => new CustomPivotDataset(spreadSheet),
       interaction: {
         hoverHighlight: !(basicStyle.showHoverStyle === false),
-        hoverFocus: false
+        hoverFocus: false,
+        hiddenColumnFields: []
       },
       dataCell: meta => {
         return new CustomDataCell(meta, meta.spreadsheet)
@@ -467,6 +472,29 @@ export class TablePivot extends S2ChartView<PivotSheet> {
     s2.on(S2Event.COL_CELL_CLICK, ev => this.headerCellClickAction(chart, ev, s2, action))
     // right click
     s2.on(S2Event.GLOBAL_CONTEXT_MENU, event => copyContent(s2, event, meta))
+
+    // 动态隐藏列配置
+    const pivotTableHiddenColumnCfg = chart.senior
+      ?.pivotTableHiddenColumnCfg as TablePivotHiddenColumnCfg
+    if (
+      pivotTableHiddenColumnCfg &&
+      pivotTableHiddenColumnCfg.enable &&
+      pivotTableHiddenColumnCfg.columns &&
+      pivotTableHiddenColumnCfg.columns.length > 0
+    ) {
+      let layoutAfterRender = false
+      s2.on(S2Event.LAYOUT_AFTER_RENDER, () => {
+        if (!layoutAfterRender) {
+          layoutAfterRender = true
+          const hiddenColumnFields = this.getHiddenColumnFields(s2, pivotTableHiddenColumnCfg)
+          console.log('hiddenColumnFields', hiddenColumnFields)
+          if (hiddenColumnFields.length > 0) {
+            s2.options.interaction.hiddenColumnFields = hiddenColumnFields
+            s2.render(false, { reBuildDataSet: false, reBuildHiddenColumnsDetail: true })
+          }
+        }
+      })
+    }
     // theme
     const customTheme = this.configTheme(chart)
     s2.setThemeCfg({ theme: customTheme })
@@ -984,7 +1012,88 @@ export class TablePivot extends S2ChartView<PivotSheet> {
     return sortParams
   }
 
+  private getHiddenColumnFields(s2: PivotSheet, config: TablePivotHiddenColumnCfg): string[] {
+    interface NodeInfo {
+      id: string
+      level: number
+      query: Record<string, string>
+    }
+
+    const leafNodeMap: Record<string, NodeInfo[]> = {}
+    s2.getColumnLeafNodes().forEach(n => {
+      const deName = n.value
+      if (!leafNodeMap[deName]) {
+        leafNodeMap[deName] = []
+      }
+      leafNodeMap[deName].push({
+        id: n.id,
+        level: n.level,
+        query: JSON.parse(JSON.stringify(n.query))
+      })
+    })
+
+    const isMatch = (conditions: TablePivotHiddenColumnCodition[][], info: NodeInfo) => {
+      let match = true
+      for (let i = 0; i < conditions.length; ++i) {
+        const conditionList = conditions[i]
+        // 结构调整后没有重新设置
+        if (conditionList.length !== info.level) {
+          return false
+        }
+
+        for (let j = 0; j < conditionList.length; ++j) {
+          const condition = conditionList[j]
+          const deName = condition.field.dataeaseName
+          let value = info.query[deName]
+          value = value == null || value == undefined ? null : value + ''
+
+          switch (condition.term) {
+            case 'eq':
+              match = condition.value == '*' ? value != null : value == condition.value
+              break
+            case 'not_eq':
+              match = value != condition.value
+              break
+            case 'like':
+              match = value != null && value.indexOf(condition.value) > -1
+              break
+            case 'not_like':
+              match = value != null && value.indexOf(condition.value) < 0
+              break
+            case 'null':
+              match = value == null
+              break
+            case 'not_null':
+              match = value != null
+              break
+            default:
+              match = false
+          }
+          if (!match) {
+            break
+          }
+        }
+        if (match) {
+          return true
+        }
+      }
+      return false
+    }
+
+    const hiddenColumnFields: string[] = []
+    config.columns.forEach(column => {
+      leafNodeMap[column.field.dataeaseName]?.forEach(info => {
+        if (isMatch(column.conditions, info)) {
+          hiddenColumnFields.push(info.id)
+        }
+      })
+    })
+
+    return hiddenColumnFields
+  }
+
   setupDefaultOptions(chart: ChartObj): ChartObj {
+    console.log('table-pivot#setupDefaultOptions.chart=', JSON.stringify(chart))
     const { customAttr } = chart
     if (customAttr.basicStyle.tableColumnMode === 'field') {
       customAttr.basicStyle.tableColumnMode = 'custom'

@@ -1265,6 +1265,11 @@ const onThresholdChange = val => {
   }
 }
 
+const onPivotTableHiddenColumnCfgChange = val => {
+  view.value.senior.pivotTableHiddenColumnCfg = val
+  renderChart(view.value)
+}
+
 const onMapMappingChange = val => {
   view.value.senior.areaMapping = val
   renderChart(view.value)
@@ -3451,6 +3456,7 @@ const deleteChartFieldItem = id => {
                           @onThresholdChange="onThresholdChange"
                           @onMapMappingChange="onMapMappingChange"
                           @onBubbleAnimateChange="onBubbleAnimateChange"
+                          @onPivotTableHiddenColumnCfgChange="onPivotTableHiddenColumnCfgChange"
                         />
                       </template>
                     </el-scrollbar>
